@@ -1,0 +1,39 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "8081:80"
+    depends_on:
+      - backend
+    networks:
+      - web
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://tracker:trackerpass@database:5432/tracker
+    depends_on:
+      database:
+        condition: service_healthy
+    networks:
+      - web
+      - data
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: tracker
+      POSTGRES_PASSWORD: trackerpass
+      POSTGRES_DB: tracker
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tracker -d tracker"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+networks:
+  web:
+  data:
+volumes:
+  postgres_data:
