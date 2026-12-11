@@ -1,0 +1,35 @@
+services:
+  frontend:
+    build: ./frontend
+    ports:
+      - "8090:80"
+    depends_on:
+      - backend
+    networks: [web]
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgres://finance:finance@database:5432/finance
+    depends_on:
+      database:
+        condition: service_healthy
+    networks: [web, data]
+  database:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: finance
+      POSTGRES_PASSWORD: finance
+      POSTGRES_DB: finance
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U finance -d finance']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [data]
+networks:
+  web:
+  data:
+volumes:
+  postgres_data:
